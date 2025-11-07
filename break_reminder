@@ -1,0 +1,68 @@
+# break_timer.py
+import time
+import threading
+import tkinter as tk
+
+# === Settings ===
+WORK_MIN  = 30   # minutes to work
+BREAK_MIN = 10   # minutes to rest
+
+def show_break(minutes=10):
+    """Show a full-screen black window with a countdown."""
+    root = tk.Tk()
+    root.title("Break Time")
+    root.configure(bg="black")
+    root.attributes("-fullscreen", True)       # full screen
+    root.attributes("-topmost", True)          # stay on top
+    root.focus_force()
+
+    # Text
+    msg = tk.Label(root, text="Break time! 🧠💤", fg="white", bg="black", font=("Arial", 48))
+    msg.pack(pady=40)
+    countdown_lbl = tk.Label(root, fg="white", bg="black", font=("Arial", 72))
+    countdown_lbl.pack()
+
+    # Allow early exit with ESC
+    root.bind("<Escape>", lambda e: root.destroy())
+
+    # Countdown logic
+    total = minutes * 60
+    def tick():
+        nonlocal total
+        m, s = divmod(total, 60)
+        countdown_lbl.config(text=f"{m:02d}:{s:02d}")
+        if total > 0:
+            total -= 1
+            root.after(1000, tick)
+        else:
+            root.destroy()
+
+    tick()
+    root.mainloop()
+
+def work_countdown(minutes):
+    """Console stopwatch-style countdown for the work block."""
+    total = minutes * 60
+    while total >= 0:
+        m, s = divmod(total, 60)
+        print(f"Work ⏱  {m:02d}:{s:02d}", end="\r")
+        time.sleep(1)
+        total -= 1
+    print()  # newline after the block
+
+def main():
+    print("Focus timer started. Press Ctrl+C to stop.")
+    try:
+        while True:
+            # Work block
+            work_countdown(WORK_MIN)
+
+            # Break block (run Tkinter in the main thread)
+            print("Break starting… (press ESC to skip early)")
+            show_break(BREAK_MIN)
+            print("Break finished. Back to work!")
+    except KeyboardInterrupt:
+        print("\nStopped. Have a good day!")
+
+if __name__ == "__main__":
+    main()
